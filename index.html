@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elite Trivia IQ Challenge</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600;800&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+
+body{
+    background: radial-gradient(circle at top,#111,#000);
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    color:#fff;
+}
+
+.container{
+    width:750px;
+    background:rgba(15,15,15,0.95);
+    border-radius:25px;
+    padding:40px;
+    box-shadow:0 0 60px rgba(255,215,0,0.5);
+    text-align:center;
+    animation:fadeIn 0.8s ease;
+}
+
+h1{
+    font-weight:800;
+    font-size:30px;
+    background:linear-gradient(45deg,#FFD700,#D4AF37,#FFF8DC);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    margin-bottom:15px;
+}
+
+input{
+    width:60%;
+    padding:14px;
+    border-radius:12px;
+    border:none;
+    font-size:16px;
+    margin-top:15px;
+}
+
+button{
+    padding:12px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    margin-top:15px;
+    font-weight:600;
+    transition:0.3s;
+}
+
+.start-btn{
+    background:linear-gradient(45deg,#FFD700,#D4AF37);
+    color:#000;
+}
+
+.start-btn:hover{
+    transform:scale(1.05);
+    box-shadow:0 0 20px gold;
+}
+
+.answers button{
+    display:block;
+    width:100%;
+    margin:8px 0;
+    background:#222;
+    color:#fff;
+}
+
+.answers button:hover{
+    background:linear-gradient(45deg,#FFD700,#D4AF37);
+    color:#000;
+}
+
+.progress-bar{
+    height:8px;
+    background:#333;
+    border-radius:10px;
+    overflow:hidden;
+    margin:15px 0;
+}
+
+.progress{
+    height:100%;
+    width:0%;
+    background:linear-gradient(45deg,#FFD700,#D4AF37);
+    transition:0.4s;
+}
+
+.timer{font-size:14px;opacity:0.8;}
+
+.result{font-size:22px;margin-top:20px;}
+
+.hidden{display:none;}
+
+@keyframes fadeIn{
+    from{opacity:0;transform:translateY(20px);}
+    to{opacity:1;transform:translateY(0);}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<div id="welcome">
+    <h1>👑 Elite Trivia IQ Challenge</h1>
+    <p>Enter your name to begin</p>
+    <input type="text" id="playerName" placeholder="Your Name">
+    <br>
+    <button class="start-btn" onclick="startGame()">Start Challenge</button>
+</div>
+
+<div id="game" class="hidden">
+    <h1 id="playerTitle"></h1>
+    <div class="timer">Time Left: <span id="time">15</span>s</div>
+    <div class="progress-bar"><div class="progress" id="progress"></div></div>
+    <div id="question" style="margin:20px 0;font-size:18px;"></div>
+    <div class="answers" id="answers"></div>
+</div>
+
+<div id="resultScreen" class="hidden">
+    <h1>🏆 Final Results</h1>
+    <div class="result" id="result"></div>
+    <button class="start-btn" onclick="restartGame()">Play Again</button>
+</div>
+
+</div>
+
+<!-- Sounds -->
+<audio id="correctSound" src="https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3"></audio>
+<audio id="wrongSound" src="https://assets.mixkit.co/sfx/preview/mixkit-wrong-answer-fail-notification-946.mp3"></audio>
+<audio id="finishSound" src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3"></audio>
+
+<script>
+const questions = [
+{q:"What planet is known as the Red Planet?",a:["Earth","Mars","Jupiter","Venus"],c:1},
+{q:"Who painted the Mona Lisa?",a:["Van Gogh","Picasso","Da Vinci","Michelangelo"],c:2},
+{q:"What is the largest ocean on Earth?",a:["Atlantic","Indian","Pacific","Arctic"],c:2},
+{q:"Which country invented paper?",a:["Egypt","China","Greece","India"],c:1},
+{q:"What gas do plants absorb?",a:["Oxygen","Nitrogen","Carbon Dioxide","Hydrogen"],c:2},
+{q:"Who discovered gravity?",a:["Einstein","Newton","Galileo","Tesla"],c:1},
+{q:"What is the capital of Japan?",a:["Seoul","Beijing","Tokyo","Bangkok"],c:2},
+{q:"Which element has the symbol Au?",a:["Silver","Gold","Oxygen","Iron"],c:1},
+{q:"How many continents are there?",a:["5","6","7","8"],c:2},
+{q:"What is the fastest land animal?",a:["Lion","Cheetah","Tiger","Horse"],c:1},
+{q:"Who wrote 'Romeo and Juliet'?",a:["Shakespeare","Dickens","Homer","Austen"],c:0},
+{q:"What year did World War II end?",a:["1945","1939","1918","1950"],c:0},
+{q:"What is the hardest natural substance?",a:["Gold","Iron","Diamond","Silver"],c:2},
+{q:"Which organ pumps blood?",a:["Liver","Brain","Heart","Lungs"],c:2},
+{q:"Which country is home to the Great Pyramid of Giza?",a:["Mexico","Egypt","India","Peru"],c:1}
+];
+
+let current=0,score=0,timeLeft=15,timer,name="";
+
+function startGame(){
+    name=document.getElementById("playerName").value;
+    if(name==="") return alert("Please enter your name!");
+    document.getElementById("welcome").classList.add("hidden");
+    document.getElementById("game").classList.remove("hidden");
+    document.getElementById("playerTitle").innerText="Player: "+name;
+    showQuestion();
+}
+
+function showQuestion(){
+    if(current>=questions.length){endGame();return;}
+    let q=questions[current];
+    document.getElementById("question").innerText=q.q;
+    let answers=document.getElementById("answers");
+    answers.innerHTML="";
+    q.a.forEach((ans,i)=>{
+        let btn=document.createElement("button");
+        btn.innerText=ans;
+        btn.onclick=()=>checkAnswer(i);
+        answers.appendChild(btn);
+    });
+    document.getElementById("progress").style.width=(current/questions.length)*100+"%";
+    startTimer();
+}
+
+function checkAnswer(i){
+    clearInterval(timer);
+    if(i===questions[current].c){
+        score++; document.getElementById("correctSound").play();
+    } else document.getElementById("wrongSound").play();
+    current++;
+    showQuestion();
+}
+
+function startTimer(){
+    timeLeft=15;
+    document.getElementById("time").innerText=timeLeft;
+    timer=setInterval(()=>{
+        timeLeft--;
+        document.getElementById("time").innerText=timeLeft;
+        if(timeLeft<=0){
+            clearInterval(timer);
+            current++;
+            showQuestion();
+        }
+    },1000);
+}
+
+function endGame(){
+    document.getElementById("game").classList.add("hidden");
+    document.getElementById("resultScreen").classList.remove("hidden");
+    document.getElementById("finishSound").play();
+
+    let iq=80+(score*3);
+    let level= iq>=130?"🧠 Genius": iq>=110?"🔥 Above Average": iq>=90?"🙂 Average":"📚 Keep Practicing";
+
+    document.getElementById("result").innerHTML=
+    name+", your score is "+score+"/15<br>Estimated IQ: "+iq+"<br>"+level;
+}
+
+function restartGame(){
+    current=0;score=0;
+    document.getElementById("resultScreen").classList.add("hidden");
+    document.getElementById("welcome").classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
